@@ -173,7 +173,12 @@ try {
   await control('pause').click();
   await control('status').filter({hasText: /^Paused$/}).waitFor();
   await control('minimize').click();
-  await panel.waitFor({state: 'hidden'});
+  await panel.locator('section').waitFor({state: 'hidden'});
+  const restore = panel.locator('button.restore');
+  assert.match(await restore.textContent(), /Paused/);
+  await restore.click();
+  await panel.locator('section').waitFor({state: 'visible'});
+  await control('minimize').click();
   await openPanel();
   assert.equal(await control('status').textContent(), 'Paused');
   await control('pause').click();

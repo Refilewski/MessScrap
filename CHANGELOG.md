@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The extension no longer stays at "Initializing" on real Messenger pages. Capture failed when the panel opened after switching conversations without a reload, or when Messenger's message list label was localized (for example Polish). The conversation open when the panel starts is now trusted, and localized list labels are recognized.
+- The panel injects its styles with a `<style>` element, which works in Firefox content scripts.
+
+### Changed
+
+- On phones the extension panel docks as a bottom sheet with larger touch targets. Minimizing leaves a floating button with the live message count, so the panel can be restored without the browser menu.
+- The panel explains what to do when the message list is not detected after a few seconds.
+- The offline archive viewer has a bottom tab bar on phones (Chat, Media, Links, Files, Stats), respects safe areas on notched screens, and uses 16px inputs so iOS does not zoom.
+
 ## 2.0.0 (2026-11-22)
 
 ### Added

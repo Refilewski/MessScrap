@@ -85,7 +85,11 @@ function paneDetails(root, id) {
   const heading = header.querySelector('[data-conversation-name], [role="heading"], h1, h2, h3');
   const listTitle = cleanTitle(pane.getAttribute('aria-label'));
   const headingTitle = cleanTitle(heading?.textContent);
-  const listName = listTitle.replace(/^(?:messages (?:in conversation with|with|in|for)|conversation with)\s+/i, '');
+  // Messenger localizes the message list label, e.g. "Messages in conversation titled Ada"
+  // or "Wiadomości w rozmowie zatytułowanej Ada".
+  const listName = listTitle.replace(new RegExp('^(?:messages (?:in (?:the )?conversation (?:titled|with)|in conversation with|with|in|for)'
+    + '|conversation (?:titled|with)|wiadomości (?:w (?:rozmowie|konwersacji) (?:zatytułowanej|pod tytułem|z)|z|w|dla)'
+    + '|(?:rozmowa|konwersacja) z)\\s+', 'iu'), '').replace(/^["„“'](.*)["”'"]$/u, '$1');
   const links = boundId ? [] : conversationLinks();
   const selected = links.filter(link => link.selected);
   const active = selected.find(link => link.id === id);
@@ -111,6 +115,9 @@ function paneDetails(root, id) {
 class ConversationGuard {
   #route = threadUrl(location.href);
   #documentRoute = threadUrl(globalThis.performance?.getEntriesByType('navigation')[0]?.name);
+  // The conversation shown when the panel opened. The user picked it and the
+  // page has finished rendering it, so it is as trustworthy as a fresh load.
+  #initialRoute = threadUrl(location.href);
   #generation = 0;
   #root = null;
   #seenRows = new Set();
@@ -180,8 +187,13 @@ class ConversationGuard {
     }
     this.#conflict = false;
     const hasPriorEvidence = this.#excludedId !== id && this.#excludedRows.size > 0;
-    if (!details.provesIdentity || (!details.allRowsBound
-      && id !== threadId(this.#documentRoute) && !hasPriorEvidence)) return base;
+    // Messenger rarely exposes thread ids in the DOM, and its labels are localized.
+    // Without explicit bindings, accept the routed conversation when it was loaded
+    // or already open before the panel, or when every stale row of the previous
+    // conversation has disappeared after a switch (checked below).
+    const trustedRoute = id === threadId(this.#documentRoute)
+      || (this.#generation === 0 && id === threadId(this.#initialRoute));
+    if (!(details.provesIdentity || trustedRoute || hasPriorEvidence)) return base;
     const rows = new Set(details.rows.map(rowEvidence).filter(Boolean));
     if (!rows.size) {
       return {...base, verified: this.#readyGeneration === this.#generation};

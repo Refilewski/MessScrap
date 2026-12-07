@@ -77,7 +77,13 @@ function installPanel() {
   const existing = document.getElementById(panelId);
   if (existing) {
     existing.hidden = false;
-    existing.shadowRoot?.querySelector('button:not(:disabled)')?.focus();
+    existing.removeAttribute('data-minimized');
+    const shadow = existing.shadowRoot;
+    if (shadow) {
+      shadow.querySelector('section').hidden = false;
+      shadow.querySelector('button.restore').hidden = true;
+      shadow.querySelector('section button:not(:disabled)')?.focus();
+    }
     return;
   }
 
@@ -85,9 +91,11 @@ function installPanel() {
   const host = document.createElement('div');
   host.id = panelId;
   const root = host.attachShadow({mode: 'open'});
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(panelStyle);
-  root.adoptedStyleSheets = [sheet];
+  // A <style> element works in every content-script world. Constructed sheets
+  // created in a Firefox content script can be rejected by the page's shadow root.
+  const style = document.createElement('style');
+  style.textContent = panelStyle;
+  root.append(style);
   const section = document.createElement('section');
   section.setAttribute('aria-label', 'MessScrap conversation export');
   section.dataset.theme = 'system';
@@ -113,6 +121,7 @@ function installPanel() {
         <div><dt>Messages/s</dt><dd id="speed">0</dd></div>
         <div class="range"><dt>Captured range</dt><dd id="range">—</dd></div>
       </dl>
+      <p id="hint" class="hint" role="status" hidden>The message list was not detected yet. Scroll the conversation a little, or reload the page (F5) and open the panel again. On a phone, switch to the desktop site.</p>
       <p id="resumed" class="muted" hidden>Resumed from local checkpoint</p>
       <p id="notice" class="muted" role="status" hidden></p>
       <p id="error" class="muted" role="alert" hidden></p>
@@ -166,10 +175,18 @@ function installPanel() {
       </details>
     </main>
     <footer><span>Local export</span></footer>`;
-  root.append(section);
+  const restore = document.createElement('button');
+  restore.type = 'button';
+  restore.className = 'restore';
+  restore.hidden = true;
+  restore.setAttribute('aria-label', 'Show MessScrap panel');
+  restore.innerHTML = `${icon('archive')}<span id="restore-label">MessScrap</span>`;
+  root.append(section, restore);
   document.documentElement.append(host);
 
   const ui = Object.fromEntries([...root.querySelectorAll('[id]')].map(node => [node.id, node]));
+  const openedAt = Date.now();
+  let unverifiedSince = null;
   const onClick = (node, action) => node.addEventListener('click', event => {
     if (event.isTrusted && host.isConnected) action();
   });
@@ -228,6 +245,14 @@ function installPanel() {
     ui.range.textContent = progress?.earliest || progress?.latest
       ? `${renderTime(progress.earliest)} – ${renderTime(progress.latest)}` : '—';
     ui.resumed.hidden = !progress?.resumed;
+    // Explain a panel that stays in "Initializing" instead of leaving the user guessing.
+    if (current.ready || task) unverifiedSince = null;
+    else unverifiedSince ??= Date.now();
+    const stuck = !current.ready && !task && Date.now() - Math.max(openedAt, unverifiedSince ?? Date.now()) > 6000;
+    ui.hint.hidden = !stuck;
+    ui['restore-label'].textContent = task?.kind === 'scan' || task?.kind === 'batch'
+      ? `${formatNumber.format(progress?.count ?? 0)} · ${task.paused ? 'Paused' : 'Scanning'}`
+      : saved ? `${formatNumber.format(saved.archive.messages.length)} ready` : 'MessScrap';
     ui.start.disabled = Boolean(task || !current.id);
     ui.start.querySelector('span').textContent = imported ? 'Scan update' : 'Start scan';
     ui['scroll-top'].disabled = Boolean(task || !current.id || imported);
@@ -410,7 +435,14 @@ function installPanel() {
   }
   globalThis.addEventListener('pagehide', cleanup, {once: true});
   onClick(ui.close, cleanup);
-  onClick(ui.minimize, () => { host.hidden = true; });
+  const minimize = value => {
+    section.hidden = value;
+    restore.hidden = !value;
+    host.toggleAttribute('data-minimized', value);
+    (value ? restore : ui.minimize).focus();
+  };
+  onClick(ui.minimize, () => minimize(true));
+  onClick(restore, () => minimize(false));
   onClick(ui.stop, () => {
     task?.controller.abort();
     render();

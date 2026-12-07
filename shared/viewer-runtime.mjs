@@ -266,7 +266,7 @@ export function viewerRuntime(calculateStatistics) {
       collectionPage = 0;
       collectionFilter = '';
     }
-    for (const item of rail.querySelectorAll('[data-view]')) {
+    for (const item of document.querySelectorAll('[data-view]')) {
       if (item.dataset.view === active) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     }
@@ -908,6 +908,23 @@ export function viewerRuntime(calculateStatistics) {
     }, name);
     control.dataset.view = name;
     nav.append(control);
+  }
+  // Phones get the main sections as a bottom tab bar, within thumb reach.
+  const tabbar = document.getElementById('tabbar');
+  for (const [name, label] of [['messages', 'Chat'], ['media', 'Media'], ['links', 'Links'], ['files', 'Files'], ['statistics', 'Stats']]) {
+    const tab = element('button', 'tab');
+    tab.type = 'button';
+    tab.dataset.view = name;
+    tab.append(icon(name), element('span', '', label));
+    tab.addEventListener('click', () => {
+      if (searchTimer) searchMessages();
+      const again = active === name;
+      selectView(name);
+      drawer(false);
+      render(name === 'messages');
+      if (again && name !== 'messages') view.scrollTo({top: 0});
+    });
+    tabbar.append(tab);
   }
   for (const [id, symbol] of Object.entries({
     'brand-icon': 'archive', 'search-icon': 'search', 'status-icon': 'archive',
