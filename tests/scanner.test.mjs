@@ -142,12 +142,16 @@ for (const confirmed of [false, true]) {
   assert.equal(result.payload.conversation.name, 'Lin');
 }
 
-// Fresh injection after an unobserved SPA change requires row-level proof or a reload.
+// Opening the panel after an in-app navigation trusts the conversation already on
+// screen: real Messenger exposes no thread ids on rows, so requiring them made
+// capture impossible without a page reload.
 {
-  const stale = harness({documentUrl: nextUrl});
-  assert.equal(stale.guard.inspect().ready, false);
-  stale.pane('fixture', records.map(item => ({...item, thread: 'fixture'})));
-  assert.equal(stale.guard.inspect().ready, true);
+  const settled = harness({documentUrl: nextUrl});
+  assert.equal(settled.guard.inspect().ready, true);
+  // A later switch still needs the previous rows to disappear.
+  settled.route(nextUrl);
+  settled.pane('next', records.map(item => ({...item})), 'Lin');
+  assert.equal(settled.guard.inspect().ready, false);
 }
 
 {

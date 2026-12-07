@@ -86,5 +86,47 @@ details[open] > summary { margin-bottom: 7px; }
 .queue-items li label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .progress { width: 100%; height: 7px; accent-color: var(--accent); }
 #error, #notice[data-error="true"] { color: var(--error); }
-@media (pointer: coarse) { button, select, input[type="number"] { min-height: 44px; } }
+#hint { padding: 8px 10px; border-radius: 8px; background: var(--active); color: var(--text); font-size: 12px; }
+.restore {
+  min-height: 44px; padding: 0 14px 0 12px; border-radius: 22px; gap: 7px;
+  background: var(--accent, #2563eb); color: #fff; border: 0; font: 600 13px/1 system-ui, sans-serif;
+  box-shadow: 0 4px 16px #0003; font-variant-numeric: tabular-nums;
+}
+.restore:hover:enabled { background: #1d4ed8; }
+.restore svg { width: 18px; height: 18px; }
+
+/* Touch screens: larger targets; 16px controls stop iOS from zooming the page. */
+@media (pointer: coarse) {
+  button, select, input[type="number"] { min-height: 44px; }
+  button.icon { width: 44px; }
+  select, input { font-size: 16px; }
+  input[type="checkbox"] { width: 22px; height: 22px; }
+  label.line { min-height: 40px; }
+  .queue-items li { min-height: 40px; }
+}
+
+/* Phones: dock the panel as a bottom sheet that never covers the whole conversation. */
+@media (max-width: 600px) {
+  :host { inset: auto 0 0 0; }
+  :host([data-minimized]) { inset: auto 12px calc(12px + env(safe-area-inset-bottom)) auto; }
+  section {
+    width: 100%; max-height: min(78dvh, 640px); border-radius: 18px 18px 0 0;
+    border-width: 1px 0 0; box-shadow: 0 -6px 24px #0003;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  section::before {
+    content: ''; display: block; width: 38px; height: 4px; margin: 7px auto 0;
+    border-radius: 2px; background: var(--line);
+  }
+  header { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 4px 8px 6px 14px; }
+  main { padding: 12px 14px; gap: 12px; }
+  .actions > button { flex: 1 1 0; }
+  .export > .line { flex-wrap: wrap; }
+  .export label.line { flex: 1 1 100%; justify-content: space-between; }
+  .export label.line select { flex: 1; }
+  .export #save { flex: 1 1 100%; }
+  .settings .line { gap: 12px; }
+  .queue-items { max-height: 30dvh; }
+  footer { display: none; }
+}
 @media (max-width: 360px) { .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
