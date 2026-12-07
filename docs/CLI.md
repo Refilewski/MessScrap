@@ -2,7 +2,7 @@
 
 MessScrap 2.0 runs on Node.js 22.11 or later. Commands that read existing archives work offline. Live capture opens an isolated Chrome, Brave, Chromium, or Edge profile so you can sign in to Messenger yourself.
 
-Install the versioned tarball with `npm install -g ./messscrap-2.0.0.tgz`. Use `messscrap --version` to verify your installation and `messscrap <command> --help` for command-specific options.
+Install the versioned tarball with `npm install -g ./messscrap-2.0.1.tgz`. Use `messscrap --version` to verify your installation and `messscrap <command> --help` for command-specific options.
 
 ## Capture
 

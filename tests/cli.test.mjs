@@ -9,6 +9,7 @@ import { captureTab, deleteCheckpoint, listCheckpoints, loadCheckpoint, saveChec
 import { createArchive, formatArchive } from '../shared/archive.mjs';
 import { buildArchiveZip, zipEntries } from '../shared/zip.mjs';
 
+const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const cli = fileURLToPath(new URL('../cli/messscrap.mjs', import.meta.url));
 const source = 'https://www.messenger.com/t/synthetic-demo';
 const time = '2026-04-23T12:00:00.000Z';
@@ -44,7 +45,7 @@ test('CLI imports and converts formats through its distributable entry point', a
   const cwd = await workingDirectory(t);
   await writeFile(join(cwd, 'legacy.json'), JSON.stringify(legacy));
   for (const [args, expected] of [
-    [['--version'], /^2\.0\.0/], [['--help'], /messscrap <command>/]
+    [['--version'], new RegExp('^' + version.replaceAll('.', '\\.'))], [['--help'], /messscrap <command>/]
   ]) {
     const result = await run(args, cwd);
     assert.equal(result.code, 0, result.stderr);
